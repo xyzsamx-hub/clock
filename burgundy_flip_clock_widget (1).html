@@ -1,0 +1,520 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Burgundy Flip Clock</title>
+  <!-- Load Google Fonts: Playfair Display for refined date serif & Inter/Oswald for clean flip digits -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Oswald:wght@500;600&family=Playfair+Display:ital,wght@0,400;0,500;1,400&display=swap"
+    rel="stylesheet"
+  />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    :root {
+      --bg-color: #2b0910;
+      --bg-glow: #420f1a;
+      --card-top: #521420;
+      --card-top-light: #631927;
+      --card-bottom: #47111b;
+      --card-bottom-dark: #380d15;
+      --crease-color: #1c0509;
+      --text-color: #f5ebe0;
+      --date-color: #dfcfc0;
+      --muted-color: rgba(245, 235, 224, 0.45);
+      --border-highlight: rgba(245, 235, 224, 0.08);
+      --card-radius: clamp(8px, 2vw, 18px);
+      --font-size-digit: clamp(3.25rem, 15vw, 8.5rem);
+      --card-width: clamp(68px, 22vw, 165px);
+      --card-height: clamp(82px, 26vw, 195px);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      background: radial-gradient(circle at 50% 45%, var(--bg-glow) 0%, var(--bg-color) 75%);
+      color: var(--text-color);
+      font-family: 'Inter', sans-serif;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+      -webkit-font-smoothing: antialiased;
+      user-select: none;
+    }
+
+    /* Main responsive widget container */
+    .widget-wrapper {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: clamp(1rem, 3.5vh, 2.25rem);
+      width: 100%;
+      max-width: 920px;
+      padding: 1.5rem;
+      position: relative;
+    }
+
+    /* Date Typography */
+    .date-display {
+      font-family: 'Playfair Display', Georgia, serif;
+      font-size: clamp(0.95rem, 2.8vw, 1.45rem);
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: var(--date-color);
+      text-align: center;
+      font-weight: 400;
+      text-shadow: 0 2px 10px rgba(0, 0, 0, 0.35);
+      transition: opacity 0.3s ease;
+    }
+
+    /* Clock Row */
+    .clock-container {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: clamp(0.5rem, 2.2vw, 1.5rem);
+      perspective: 1200px;
+    }
+
+    /* Individual Flip Card */
+    .flip-card {
+      position: relative;
+      width: var(--card-width);
+      height: var(--card-height);
+      border-radius: var(--card-radius);
+      font-family: 'Oswald', sans-serif;
+      font-size: var(--font-size-digit);
+      font-weight: 600;
+      line-height: 1;
+      color: var(--text-color);
+      box-shadow:
+        0 18px 36px rgba(10, 2, 4, 0.55),
+        0 4px 10px rgba(0, 0, 0, 0.35),
+        inset 0 1px 0 var(--border-highlight);
+      perspective: 900px;
+    }
+
+    /* Side mechanical hinge pins for realism */
+    .flip-card::before,
+    .flip-card::after {
+      content: '';
+      position: absolute;
+      top: 50%;
+      transform: translateY(-50%);
+      width: clamp(3px, 0.7vw, 6px);
+      height: clamp(10px, 2.4vw, 18px);
+      background: #1a0408;
+      border-radius: 2px;
+      z-index: 20;
+      box-shadow: inset 0 1px 1px rgba(255, 255, 255, 0.08);
+    }
+
+    .flip-card::before {
+      left: -1px;
+    }
+
+    .flip-card::after {
+      right: -1px;
+    }
+
+    /* Center horizontal split crease */
+    .crease {
+      position: absolute;
+      top: 50%;
+      left: 0;
+      right: 0;
+      height: 2px;
+      transform: translateY(-50%);
+      background: var(--crease-color);
+      z-index: 15;
+      box-shadow: 0 1px 0 rgba(255, 255, 255, 0.04);
+      pointer-events: none;
+    }
+
+    /* Static Top & Bottom halves */
+    .top,
+    .bottom,
+    .top-flip,
+    .bottom-flip {
+      position: absolute;
+      left: 0;
+      width: 100%;
+      height: 50%;
+      overflow: hidden;
+      display: flex;
+      justify-content: center;
+      backface-visibility: hidden;
+      -webkit-backface-visibility: hidden;
+    }
+
+    /* Top half styling */
+    .top,
+    .top-flip {
+      top: 0;
+      align-items: flex-end;
+      background: linear-gradient(180deg, var(--card-top-light) 0%, var(--card-top) 100%);
+      border-top-left-radius: var(--card-radius);
+      border-top-right-radius: var(--card-radius);
+      border-bottom: 1px solid rgba(15, 2, 5, 0.65);
+    }
+
+    /* Bottom half styling */
+    .bottom,
+    .bottom-flip {
+      bottom: 0;
+      align-items: flex-start;
+      background: linear-gradient(180deg, var(--card-bottom) 0%, var(--card-bottom-dark) 100%);
+      border-bottom-left-radius: var(--card-radius);
+      border-bottom-right-radius: var(--card-radius);
+      border-top: 1px solid rgba(255, 255, 255, 0.03);
+    }
+
+    /* Inner digit span alignment so top and bottom halves meet perfectly */
+    .top span,
+    .top-flip span {
+      display: block;
+      transform: translateY(50%);
+      letter-spacing: 0.02em;
+    }
+
+    .bottom span,
+    .bottom-flip span {
+      display: block;
+      transform: translateY(-50%);
+      letter-spacing: 0.02em;
+    }
+
+    /* AM/PM badge subtly positioned in bottom-left of hours card */
+    .ampm-badge {
+      position: absolute;
+      bottom: clamp(6px, 1.5vw, 12px);
+      left: clamp(8px, 1.8vw, 14px);
+      font-family: 'Inter', sans-serif;
+      font-size: clamp(0.55rem, 1.4vw, 0.78rem);
+      font-weight: 600;
+      letter-spacing: 0.1em;
+      color: var(--muted-color);
+      z-index: 18;
+      text-transform: uppercase;
+      pointer-events: none;
+    }
+
+    /* 3D Flip Animation Layers */
+    .top-flip {
+      z-index: 10;
+      transform-origin: bottom center;
+      animation: flip-top 0.32s ease-in forwards;
+    }
+
+    .bottom-flip {
+      z-index: 10;
+      transform-origin: top center;
+      transform: rotateX(90deg);
+      animation: flip-bottom 0.32s ease-out 0.32s forwards;
+    }
+
+    @keyframes flip-top {
+      0% {
+        transform: rotateX(0deg);
+        filter: brightness(1);
+      }
+      100% {
+        transform: rotateX(-90deg);
+        filter: brightness(0.6);
+      }
+    }
+
+    @keyframes flip-bottom {
+      0% {
+        transform: rotateX(90deg);
+        filter: brightness(0.7);
+      }
+      100% {
+        transform: rotateX(0deg);
+        filter: brightness(1);
+      }
+    }
+
+    /* Colon Separator */
+    .separator {
+      display: flex;
+      flex-direction: column;
+      gap: clamp(10px, 2.8vw, 22px);
+      align-items: center;
+      justify-content: center;
+      padding: 0 2px;
+    }
+
+    .dot {
+      width: clamp(5px, 1.1vw, 9px);
+      height: clamp(5px, 1.1vw, 9px);
+      border-radius: 50%;
+      background-color: var(--date-color);
+      opacity: 0.7;
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.4);
+    }
+
+    /* Hover-only minimalist controls so the widget stays super clean in Notion */
+    .controls {
+      position: fixed;
+      bottom: 12px;
+      right: 14px;
+      display: flex;
+      gap: 6px;
+      opacity: 0;
+      transition: opacity 0.25s ease;
+    }
+
+    body:hover .controls,
+    .controls:focus-within {
+      opacity: 1;
+    }
+
+    .ctrl-btn {
+      background: rgba(77, 18, 29, 0.85);
+      color: var(--date-color);
+      border: 1px solid rgba(245, 235, 224, 0.14);
+      border-radius: 9999px;
+      padding: 4px 10px;
+      font-size: 0.7rem;
+      font-family: 'Inter', sans-serif;
+      letter-spacing: 0.06em;
+      cursor: pointer;
+      backdrop-filter: blur(6px);
+      transition: all 0.2s ease;
+    }
+
+    .ctrl-btn:hover {
+      background: #6b1a29;
+      color: var(--text-color);
+      border-color: rgba(245, 235, 224, 0.3);
+    }
+
+    /* Slightly smaller cards when seconds are toggled on */
+    .show-seconds {
+      --card-width: clamp(54px, 16vw, 130px);
+      --card-height: clamp(68px, 20vw, 158px);
+      --font-size-digit: clamp(2.4rem, 11vw, 6.8rem);
+    }
+
+    .hidden {
+      display: none !important;
+    }
+  </style>
+</head>
+<body>
+  <div class="widget-wrapper" id="widget">
+    <!-- Flip Clock Cards -->
+    <div class="clock-container" aria-label="Flip clock">
+      <!-- Hours Card -->
+      <div class="flip-card" id="hours-card">
+        <div class="top"><span>00</span></div>
+        <div class="bottom"><span>00</span></div>
+        <div class="crease"></div>
+        <div class="ampm-badge" id="ampm"></div>
+      </div>
+
+      <!-- Separator -->
+      <div class="separator" aria-hidden="true">
+        <div class="dot"></div>
+        <div class="dot"></div>
+      </div>
+
+      <!-- Minutes Card -->
+      <div class="flip-card" id="minutes-card">
+        <div class="top"><span>00</span></div>
+        <div class="bottom"><span>00</span></div>
+        <div class="crease"></div>
+      </div>
+
+      <!-- Optional Seconds Separator & Card -->
+      <div class="separator hidden" id="seconds-sep" aria-hidden="true">
+        <div class="dot"></div>
+        <div class="dot"></div>
+      </div>
+
+      <div class="flip-card hidden" id="seconds-card">
+        <div class="top"><span>00</span></div>
+        <div class="bottom"><span>00</span></div>
+        <div class="crease"></div>
+      </div>
+    </div>
+
+    <!-- Current Date Display -->
+    <div class="date-display" id="date-display">Tuesday, December 29, 2026</div>
+  </div>
+
+  <!-- Discreet hover controls -->
+  <div class="controls" aria-label="Clock display settings">
+    <button class="ctrl-btn" id="toggle-format" title="Switch 12h / 24h">24H</button>
+    <button class="ctrl-btn" id="toggle-seconds" title="Show or hide seconds">+ SEC</button>
+  </div>
+
+  <script>
+    (function () {
+      const widget = document.getElementById('widget');
+      const hoursCard = document.getElementById('hours-card');
+      const minutesCard = document.getElementById('minutes-card');
+      const secondsCard = document.getElementById('seconds-card');
+      const secondsSep = document.getElementById('seconds-sep');
+      const dateDisplay = document.getElementById('date-display');
+      const ampmEl = document.getElementById('ampm');
+      const toggleFormatBtn = document.getElementById('toggle-format');
+      const toggleSecondsBtn = document.getElementById('toggle-seconds');
+
+      // Load saved preferences gracefully
+      let use24Hour = true;
+      let showSeconds = false;
+
+      try {
+        const savedFormat = localStorage.getItem('burgundy-clock-24h');
+        const savedSeconds = localStorage.getItem('burgundy-clock-sec');
+        if (savedFormat !== null) use24Hour = savedFormat === 'true';
+        if (savedSeconds !== null) showSeconds = savedSeconds === 'true';
+      } catch (err) {
+        // Ignore storage errors inside restricted Notion iframes
+      }
+
+      function applyPreferences() {
+        toggleFormatBtn.textContent = use24Hour ? '24H' : '12H';
+        toggleSecondsBtn.textContent = showSeconds ? '- SEC' : '+ SEC';
+        if (showSeconds) {
+          secondsCard.classList.remove('hidden');
+          secondsSep.classList.remove('hidden');
+          widget.classList.add('show-seconds');
+        } else {
+          secondsCard.classList.add('hidden');
+          secondsSep.classList.add('hidden');
+          widget.classList.remove('show-seconds');
+        }
+      }
+
+      /**
+       * Pad single digit numbers with leading zero
+       */
+      function pad(num) {
+        return String(num).padStart(2, '0');
+      }
+
+      /**
+       * Trigger a 3D split-flap flip animation on a card element
+       */
+      function flipCard(card, newValue, immediate = false) {
+        const topHalf = card.querySelector('.top span');
+        const bottomHalf = card.querySelector('.bottom span');
+        const currentValue = topHalf.textContent;
+
+        if (currentValue === newValue) return;
+
+        // Instant set on first load or format toggle
+        if (immediate) {
+          topHalf.textContent = newValue;
+          bottomHalf.textContent = newValue;
+          return;
+        }
+
+        // Remove any lingering flip layers to keep animations crisp
+        card.querySelectorAll('.top-flip, .bottom-flip').forEach((el) => el.remove());
+
+        const topFlip = document.createElement('div');
+        topFlip.className = 'top-flip';
+        topFlip.innerHTML = `<span>${currentValue}</span>`;
+
+        const bottomFlip = document.createElement('div');
+        bottomFlip.className = 'bottom-flip';
+        bottomFlip.innerHTML = `<span>${newValue}</span>`;
+
+        // Update static top half immediately (it is hidden behind topFlip)
+        topHalf.textContent = newValue;
+
+        card.appendChild(topFlip);
+        card.appendChild(bottomFlip);
+
+        topFlip.addEventListener('animationend', () => {
+          topFlip.remove();
+        });
+
+        bottomFlip.addEventListener('animationend', () => {
+          bottomHalf.textContent = newValue;
+          bottomFlip.remove();
+        });
+      }
+
+      /**
+       * Update date string in refined editorial format
+       */
+      function updateDate(now) {
+        const options = {
+          weekday: 'long',
+          year: 'numeric',
+          month: 'long',
+          day: 'numeric',
+        };
+        const formatted = now.toLocaleDateString('en-US', options);
+        if (dateDisplay.textContent !== formatted) {
+          dateDisplay.textContent = formatted;
+        }
+      }
+
+      /**
+       * Main clock tick
+       */
+      function updateClock(immediate = false) {
+        const now = new Date();
+        let hours = now.getHours();
+        const minutes = now.getMinutes();
+        const seconds = now.getSeconds();
+
+        if (!use24Hour) {
+          const period = hours >= 12 ? 'PM' : 'AM';
+          hours = hours % 12 || 12;
+          ampmEl.textContent = period;
+        } else {
+          ampmEl.textContent = '';
+        }
+
+        flipCard(hoursCard, pad(hours), immediate);
+        flipCard(minutesCard, pad(minutes), immediate);
+        if (showSeconds) {
+          flipCard(secondsCard, pad(seconds), immediate);
+        }
+
+        updateDate(now);
+      }
+
+      toggleFormatBtn.addEventListener('click', () => {
+        use24Hour = !use24Hour;
+        try {
+          localStorage.setItem('burgundy-clock-24h', String(use24Hour));
+        } catch (err) {}
+        applyPreferences();
+        updateClock(true);
+      });
+
+      toggleSecondsBtn.addEventListener('click', () => {
+        showSeconds = !showSeconds;
+        try {
+          localStorage.setItem('burgundy-clock-sec', String(showSeconds));
+        } catch (err) {}
+        applyPreferences();
+        updateClock(true);
+      });
+
+      // Initialize
+      applyPreferences();
+      updateClock(true);
+      setInterval(() => updateClock(false), 1000);
+    })();
+  </script>
+</body>
+</html>
